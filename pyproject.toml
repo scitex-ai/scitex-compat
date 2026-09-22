@@ -27,9 +27,11 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-# Bare install is the full package; [all] is provided for ecosystem-wide
-# consistency so `pip install scitex-*[all]` works uniformly.
-all = []
+# Bare install is the full package; [all] resolves dev+docs for
+# ecosystem-wide `pip install scitex-*[all]` uniformity (PS-214/215).
+all = [
+    "scitex-compat[dev,docs]",
+]
 
 dev = [
     "pytest>=7.0.0",
@@ -64,6 +66,10 @@ packages = ["src/scitex_compat"]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 addopts = "-v --tb=short"
+markers = [
+    "smoke: fast subprocess happy-path tests (<60s, runs on every PR)",
+    "e2e: end-to-end workflows against real subsystems (gate with RUN_E2E=1)",
+]
 
 [tool.coverage.run]
 parallel = true

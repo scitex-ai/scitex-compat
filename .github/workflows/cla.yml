@@ -1,5 +1,20 @@
 name: CLA Assistant
 
+# Reusable-workflow caller (scitex-ai/.github, 2026-07-10 fleet migration;
+# PS-231). This repo kept a local copy of the CLA job; the org reusable is
+# extracted from the same contributor-assistant action, so the caller tracks
+# org-side fixes. Triggers/permissions preserved verbatim from the local
+# file. owner_allowlist keeps this repo's prior allowlist
+# ("bot*,ywatanabe1989,LLEmacs"). BLOCKER 1 checked 2026-09-22: branch
+# protection on develop requires only pytest-matrix contexts and on main
+# only `pytest-matrix / ...` contexts — no CLA context is required, so the
+# `CLAssistant` → `call / cla` context rename blocks nothing.
+#
+# Behavioral delta vs the local copy (deliberate, fleet-standard): the
+# custom allsigned/notsigned PR comments and the repo-local
+# `signatures/cla.json` ledger give way to the org reusable's defaults and
+# the organization-owned signature ledger.
+
 on:
   issue_comment:
     types: [created]
@@ -13,21 +28,20 @@ permissions:
   statuses: write
 
 jobs:
-  CLAssistant:
-    runs-on: ubuntu-latest
-    steps:
-      - name: CLA Assistant
-        uses: contributor-assistant/github-action@v2.6.1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PERSONAL_ACCESS_TOKEN: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }}
-        with:
-          path-to-signatures: "signatures/cla.json"
-          path-to-document: "https://github.com/ywatanabe1989/scitex-compat/blob/main/CLA.md"
-          branch: "cla-signatures"
-          allowlist: bot*,ywatanabe1989,LLEmacs
-          custom-allsigned-prcomment: |
-            Thank you for signing the SciTeX CLA. Your contribution can now be reviewed.
-          custom-notsigned-prcomment: |
-            Please sign the [SciTeX CLA](https://github.com/ywatanabe1989/scitex-compat/blob/main/CLA.md) before your contribution can be merged.
-            Comment `I have read and agree to the SciTeX CLA.` to sign.
+  call:
+    uses: scitex-ai/.github/.github/workflows/cla.yml@main
+    with:
+      owner_allowlist: "bot*,ywatanabe1989,LLEmacs"
+      # PIN THE DESTINATION EXPLICITLY (PS-224). This job runs under
+      # `issue_comment` / `pull_request_target`, which an outsider can
+      # trigger and which bypass the fork-PR approval gate. An ephemeral
+      # hosted VM is the safe destination for that: a compromise costs one
+      # disposable runner, not the persistent self-hosted pool whose $HOME
+      # holds the fleet credential. Same call as scitex-genai.
+      runs_on: '["ubuntu-latest"]'
+    # ONE SECRET, NOT ALL OF THEM. `secrets: inherit` forwarded EVERY secret
+    # this repo holds into a job an outsider can start. The callee declares
+    # this single secret precisely so callers need not do that; it is the
+    # only one the CLA assistant uses.
+    secrets:
+      GH_PERSONAL_ACCESS_TOKEN: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }}
