@@ -31,7 +31,9 @@ CROSS_PACKAGE_IMPORTS = [
 def test_cross_package_module_imports_without_error(module_name):
     """Importing scitex-compat's declared cross-package dependency must succeed."""
     # Arrange
-    pytest.importorskip(module_name)
+    # Skip only when the peer's ROOT package is absent (lean install); a renamed
+    # submodule of an installed peer must fail loudly, not skip (PS-140).
+    pytest.importorskip(module_name.split(".")[0])
 
     # Act
     module = importlib.import_module(module_name)
