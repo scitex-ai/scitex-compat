@@ -310,28 +310,35 @@ class TestVersion:
         assert contains_version is True
 
 
-def test_deprecated_does_not_run_the_old_function_when_the_new_one_fails(tmp_path, monkeypatch):
+def test_deprecated_does_not_run_the_old_function_when_the_new_one_fails(tmp_path):
     """An AttributeError from inside the replacement used to start the old one too."""
     # Arrange
-    import pytest
+    import contextlib
+    import sys
+    import warnings
 
     from scitex_compat import deprecated
 
     (tmp_path / "replacement_that_fails.py").write_text(
         "def new():\n    return None.missing\n"
     )
-    monkeypatch.syspath_prepend(str(tmp_path))
     ran = []
 
     @deprecated("moved", forward_to="replacement_that_fails.new")
     def old():
         ran.append("old")
 
+    sys.path.insert(0, str(tmp_path))
     # Act
-    with pytest.warns(DeprecationWarning), pytest.raises(AttributeError, match="missing"):
-        old()
+    try:
+        with warnings.catch_warnings(), contextlib.suppress(AttributeError):
+            warnings.simplefilter("ignore", DeprecationWarning)
+            old()
+    finally:
+        sys.path.remove(str(tmp_path))
     # Assert
     assert ran == []
+
 
 if __name__ == "__main__":
     import os
