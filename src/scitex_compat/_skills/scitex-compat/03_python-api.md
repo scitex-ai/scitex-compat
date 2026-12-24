@@ -37,7 +37,9 @@ this is opt-in deprecation, not a hard removal.
 ## `notify(*args, **kwargs)`
 
 Legacy forwarder to `scitex_notification.alert`.
-Emits a `DeprecationWarning` directing the caller to migrate.
+Emits a `DeprecationWarning` directing the caller to migrate. Without
+`scitex-notification` installed, nothing is sent: it emits a
+`RuntimeWarning` and returns `None`.
 
 ## `notify_async(*args, **kwargs)`
 
