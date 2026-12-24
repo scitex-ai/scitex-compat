@@ -99,7 +99,7 @@ def old_func(*args, **kwargs):
 def renamed_func(*args, **kwargs):
     ...
 
-# Compat shims (forward to scitex.notify if installed)
+# Compat shims (forward to scitex_notification if installed)
 notify("hello")
 await notify_async("hello")
 ```

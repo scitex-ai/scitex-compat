@@ -158,52 +158,49 @@ def deprecated(reason: str | None = None, forward_to: str | None = None):
     return decorator
 
 
-def notify(*args, **kwargs):
-    """Deprecated: Use scitex.notify.alert() instead.
+def _load_notification(old_name, new_name):
+    """Warn about the old name; return scitex_notification, or None if not installed.
 
-    In standalone mode, this only emits a deprecation warning.
-    The actual notification requires scitex.notify to be installed.
+    Only the import is guarded: an ImportError raised while a notification is
+    sent is a fault the caller has to see, not a missing package.
     """
     warnings.warn(
-        "scitex.compat.notify is deprecated. Use scitex.notify.alert instead.",
+        f"scitex_compat.{old_name} is deprecated. "
+        f"Use scitex_notification.{new_name} instead.",
         DeprecationWarning,
-        stacklevel=2,
+        stacklevel=3,
     )
     try:
-        from scitex.notify import alert
-
-        return alert(*args, **kwargs)
+        import scitex_notification
     except ImportError:
         warnings.warn(
-            "scitex.notify is not installed. Notification not sent.",
+            "scitex-notification is not installed. Notification not sent. "
+            "Install it with: pip install scitex-notification",
             RuntimeWarning,
-            stacklevel=2,
+            stacklevel=3,
         )
         return None
+    return scitex_notification
+
+
+def notify(*args, **kwargs):
+    """Deprecated: Use scitex_notification.alert() instead.
+
+    Forwards to scitex_notification.alert(). Without scitex-notification it
+    warns that nothing was sent and returns None.
+    """
+    target = _load_notification("notify", "alert")
+    return None if target is None else target.alert(*args, **kwargs)
 
 
 async def notify_async(*args, **kwargs):
-    """Deprecated: Use scitex.notify.alert_async() instead.
+    """Deprecated: Use scitex_notification.alert_async() instead.
 
-    In standalone mode, this only emits a deprecation warning.
-    The actual notification requires scitex.notify to be installed.
+    Forwards to scitex_notification.alert_async(). Without scitex-notification
+    it warns that nothing was sent and returns None.
     """
-    warnings.warn(
-        "scitex.compat.notify_async is deprecated. Use scitex.notify.alert_async instead.",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    try:
-        from scitex.notify import alert_async
-
-        return await alert_async(*args, **kwargs)
-    except ImportError:
-        warnings.warn(
-            "scitex.notify is not installed. Notification not sent.",
-            RuntimeWarning,
-            stacklevel=2,
-        )
-        return None
+    target = _load_notification("notify_async", "alert_async")
+    return None if target is None else await target.alert_async(*args, **kwargs)
 
 
 __all__ = ["deprecated", "notify", "notify_async"]
