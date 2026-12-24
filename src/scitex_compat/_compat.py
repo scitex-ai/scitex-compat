@@ -75,7 +75,6 @@ def deprecated(reason: str | None = None, forward_to: str | None = None):
                 try:
                     target_module = importlib.import_module(module_path)
                     target_function = getattr(target_module, function_name)
-                    return target_function(*args, **kwargs)
                 except (ImportError, AttributeError) as e:
                     warnings.warn(
                         f"Failed to forward {func.__name__} to {forward_to}: {e}. "
@@ -84,6 +83,9 @@ def deprecated(reason: str | None = None, forward_to: str | None = None):
                         stacklevel=2,
                     )
                     return func(*args, **kwargs)
+                # Outside the try: an error inside the replacement is the caller's to
+                # see, not a reason to run the old function as well.
+                return target_function(*args, **kwargs)
 
             original_name = func.__name__
             new_location = forward_to.replace("..", "scitex.").lstrip(".")
