@@ -279,17 +279,13 @@ class TestNotify:
 
     def test_import_error_while_sending_reaches_the_caller(self, tmp_path):
         # Arrange
-        expected = "a backend is broken"
-
-        # Act
         with _installed_notification(tmp_path, _BROKEN):
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                with pytest.raises(ImportError) as raised:
+                # Act
+                # Assert
+                with pytest.raises(ImportError, match="a backend is broken"):
                     notify("hello")
-
-        # Assert
-        assert str(raised.value) == expected
 
 
 # ---------------------------------------------------------------------------
