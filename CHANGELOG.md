@@ -9,6 +9,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Fix `@deprecated(forward_to=...)` running the old function as well when the new one
   raised `ImportError` or `AttributeError` from inside. Such an error now reaches the caller.
+- Fix `notify()` and `notify_async()` sending nothing: they looked for `scitex.notify`,
+  which no longer exists. They now call `scitex_notification.alert()` and
+  `alert_async()`. An `ImportError` raised while sending is no longer reported as
+  "not installed".
 
 ## [0.1.9]
 

@@ -38,12 +38,12 @@ old_func(1)  # emits DeprecationWarning, still returns 2
 ```python
 from scitex_compat import notify, notify_async
 
-# Prefer scitex.notify.alert / alert_async in new code.
-notify("job done")              # DeprecationWarning; delegates to scitex.notify.alert
-await notify_async("job done")  # DeprecationWarning; delegates to scitex.notify.alert_async
+# Prefer scitex_notification.alert / alert_async in new code.
+notify("job done")              # DeprecationWarning; delegates to scitex_notification.alert
+await notify_async("job done")  # DeprecationWarning; delegates to scitex_notification.alert_async
 ```
 
-If `scitex.notify` is not installed, a `RuntimeWarning` is emitted and
+If `scitex_notification` is not installed, a `RuntimeWarning` is emitted and
 `None` is returned — nothing is sent.
 
 That is the entire public surface. For anything else, use the current
