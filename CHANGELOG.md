@@ -7,17 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- Fix `@deprecated(forward_to=...)` running the old function as well when the new one
-  raised `ImportError` or `AttributeError` from inside. Such an error now reaches the caller.
-- Fix `notify()` and `notify_async()` sending nothing: they looked for `scitex.notify`,
-  which no longer exists. They now call `scitex_notification.alert()` and
-  `alert_async()`. An `ImportError` raised while sending is no longer reported as
-  "not installed".
+## [0.1.10] - 2027-01-01
 
-### Fixed
-
-- The skill page shows the arguments that `@deprecated` really takes (`reason`, `forward_to`); the ones it
-  showed raised a `TypeError`. It also says what `notify` does without `scitex-notification`.
+- Forward deprecated calls only once and propagate errors from the replacement.
+- Route legacy notifications to `scitex-notification` and surface errors from a broken installation.
+- Correct deprecation examples and refresh the bundled documentation.
 
 ## [0.1.9]
 

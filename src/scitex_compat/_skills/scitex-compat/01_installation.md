@@ -25,7 +25,7 @@ python -c "from scitex_compat import deprecated, notify, notify_async; print('ok
 ## Editable install (development)
 
 ```bash
-git clone https://github.com/ywatanabe1989/scitex-compat
+git clone https://github.com/scitex-ai/scitex-compat
 cd scitex-compat
 pip install -e '.[dev]'
 ```

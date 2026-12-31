@@ -11,6 +11,7 @@ build/
 .tox/
 .nox/
 .coverage
+.coverage.*
 htmlcov/
 .pytest_cache/
 .mypy_cache/
@@ -35,4 +36,6 @@ docs/sphinx/_build/
 !.scitex/dev/config.yaml
 
 # Sphinx local build output (the in-wheel src/<pkg>/_sphinx_html bundle IS tracked)
-docs/sphinx/_build/
+/src/scitex_compat/_sphinx_html/.buildinfo
+/src/scitex_compat/_sphinx_html/.doctrees/
+/src/scitex_compat/_sphinx_html/_static/**/fonts/

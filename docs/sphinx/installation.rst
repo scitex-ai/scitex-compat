@@ -18,6 +18,6 @@ Development
 
 .. code-block:: bash
 
-   git clone https://github.com/ywatanabe1989/scitex-compat.git
+   git clone https://github.com/scitex-ai/scitex-compat.git
    cd scitex-compat
    pip install -e ".[all]"
