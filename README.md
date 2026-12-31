@@ -16,12 +16,10 @@
 <p align="center">
   <a href="https://pypi.org/project/scitex-compat/"><img src="https://img.shields.io/pypi/v/scitex-compat?label=pypi" alt="pypi"></a>
   <a href="https://pypi.org/project/scitex-compat/"><img src="https://img.shields.io/pypi/pyversions/scitex-compat?label=python" alt="python"></a>
-  <a href="https://github.com/ywatanabe1989/scitex-compat/actions/workflows/rtd-sphinx-build-on-ubuntu-latest.yml"><img src="https://img.shields.io/github/actions/workflow/status/ywatanabe1989/scitex-compat/rtd-sphinx-build-on-ubuntu-latest.yml?branch=develop&label=docs" alt="docs"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/ywatanabe1989/scitex-compat/actions/workflows/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml"><img src="https://img.shields.io/github/actions/workflow/status/ywatanabe1989/scitex-compat/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml?branch=develop&label=tests" alt="tests"></a>
-  <a href="https://github.com/ywatanabe1989/scitex-compat/actions/workflows/import-smoke-on-ubuntu-py3-12.yml"><img src="https://img.shields.io/github/actions/workflow/status/ywatanabe1989/scitex-compat/import-smoke-on-ubuntu-py3-12.yml?branch=develop&label=install-check" alt="install-check"></a>
-  <a href="https://codecov.io/gh/ywatanabe1989/scitex-compat"><img src="https://img.shields.io/codecov/c/github/ywatanabe1989/scitex-compat/develop?label=cov" alt="cov"></a>
+  <a href="https://github.com/scitex-ai/scitex-compat/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/scitex-ai/scitex-compat/ci.yml?branch=develop&label=ci" alt="tests"></a>
+  <a href="https://codecov.io/gh/scitex-ai/scitex-compat"><img src="https://img.shields.io/codecov/c/github/scitex-ai/scitex-compat/develop?label=cov" alt="cov"></a>
 </p>
 <!-- scitex-badges:end -->
 
@@ -32,8 +30,8 @@
 | # | Problem | Solution |
 |---|---------|----------|
 | 1 | **Renaming a public API silently breaks users** — there's no stdlib way to say "this still works but is deprecated" | **`@deprecated` decorator** — emits `DeprecationWarning` with a `reason=` hint; optional `forward_to=` redirects the call to the replacement so old code-paths keep working transparently |
-| 2 | **Migrating legacy `notify()` calls** — old scripts reference functions whose home moved | **Compat shims** — `notify`, `notify_async` still callable, forward to the new home, warn once |
-| 3 | **Layer-0 leaves can't pull `numpy` just to mark an API deprecated** | scitex-compat has **zero runtime deps** (pure stdlib). It is the canonical home for `@deprecated` in the SciTeX ecosystem — see [ADR-0001](docs/adr/0001-canonical-deprecated-decorator.md) |
+| 2 | **Migrating legacy `notify()` calls** — old scripts reference functions whose home moved | **Compat shims** — `notify`, `notify_async` forward to the optional notification package and emit deprecation warnings |
+| 3 | **Layer-0 leaves can't pull `numpy` just to mark an API deprecated** | scitex-compat uses the standard library for its compatibility helpers. It is the canonical home for `@deprecated` in the SciTeX ecosystem — see [ADR-0001](docs/adr/0001-canonical-deprecated-decorator.md) |
 
 ## Installation
 
@@ -58,7 +56,7 @@ scitex-compat/
 └── tests/
 ```
 
-See also: [`scitex-decorators` ADR-0001](https://github.com/ywatanabe1989/scitex-decorators/blob/develop/docs/adr/0001-thin-reexport-of-deprecated.md)
+See also: [`scitex-decorators` ADR-0001](https://github.com/scitex-ai/scitex-decorators/blob/develop/docs/adr/0001-thin-reexport-of-deprecated.md)
 documenting the re-export contract from the other side.
 
 ## Quick Start
@@ -99,7 +97,7 @@ def old_func(*args, **kwargs):
 def renamed_func(*args, **kwargs):
     ...
 
-# Compat shims (forward to scitex.notify if installed)
+# Compat shims (forward to scitex_notification if installed)
 notify("hello")
 await notify_async("hello")
 ```

@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.10] - 2027-01-01
+
+- Forward deprecated calls only once and propagate errors from the replacement.
+- Route legacy notifications to `scitex-notification` and surface errors from a broken installation.
+- Correct deprecation examples and refresh the bundled documentation.
+
 ## [0.1.9]
 
 - fix(deprecated): release the canonical `@deprecated(reason=None, forward_to=None)` signature to PyPI. The SSOT refactor (ADR-0001, 2026-05-29) replaced the old `deprecated(new_name, removal_version="2.0")` form on `main` but was never published, so PyPI still served the pre-SSOT v0.1.8 with a **required** `new_name` argument. That broke every consumer that uses the canonical signature — notably `scitex-decorators` (thin re-export) and `scitex-gen/_legacy/_deprecated_*.py` — with `TypeError: deprecated() missing 1 required positional argument: 'new_name'`. No source change to `_compat.py` was needed; this is purely the release that ships the already-fixed source.

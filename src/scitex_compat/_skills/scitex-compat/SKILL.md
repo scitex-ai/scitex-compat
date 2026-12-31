@@ -3,7 +3,7 @@ name: scitex-compat
 description: |
   [WHAT] Backward-compatibility shims — `@deprecated` decorator and legacy `notify`/`notify_async` forwarders so old SciTeX code keeps working while the ecosystem migrates.
   [WHEN] Marking a function/class as deprecated with replacement info, keeping an old SciTeX alias alive, or forwarding a legacy call to the new module.
-  [HOW] `from scitex_compat import deprecated, notify, notify_async` — wrap with `@deprecated(reason=..., version=..., replacement=...)`.
+  [HOW] `from scitex_compat import deprecated, notify, notify_async` — wrap with `@deprecated(reason=..., forward_to="package.module.new_function")`; both are optional, and with `forward_to` the calls go to the replacement.
 tags: [scitex-compat]
 primary_interface: python
 interfaces:

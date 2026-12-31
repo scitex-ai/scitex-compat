@@ -1,48 +1,72 @@
 #!/usr/bin/env python3
 """Tests for scitex_compat top-level surface (deprecated, notify, notify_async).
 
-Uses the `_swap_*` save/restore pattern (PA-306 §3 no-mocks) — no
-monkeypatch, no unittest.mock. Each test follows the AAA marker
-convention and exercises one observable behaviour.
+Each test follows the AAA marker convention and exercises one
+observable behaviour.
 """
 
 import asyncio
-import builtins
+import sys
 import warnings
 from contextlib import contextmanager
-from typing import Callable, Iterator
+from typing import Iterator
 
 import pytest
 
 import scitex_compat
 from scitex_compat import deprecated, notify, notify_async
 
-# ---------------------------------------------------------------------------
-# _swap_* helpers — restore the original on exit even if the test raises.
-# ---------------------------------------------------------------------------
-
 
 @contextmanager
-def _swap_builtins_import(fake: Callable) -> Iterator[None]:
-    """Replace ``builtins.__import__`` with ``fake`` for the test body."""
-    saved = builtins.__import__
-    builtins.__import__ = fake  # type: ignore[assignment]
+def _without_notification() -> Iterator[None]:
+    """Ask Python's importer to treat ``scitex_notification`` as unavailable."""
+    name = "scitex_notification"
+    missing = object()
+    saved = sys.modules.get(name, missing)
+    sys.modules[name] = None
     try:
         yield
     finally:
-        builtins.__import__ = saved  # type: ignore[assignment]
+        if saved is missing:
+            sys.modules.pop(name)
+        else:
+            sys.modules[name] = saved
 
 
-def _make_import_blocker(blocked_module: str) -> Callable:
-    """Return a fake ``__import__`` that raises ImportError for ``blocked_module``."""
-    real_import = builtins.__import__
+@contextmanager
+def _installed_notification(folder, source: str) -> Iterator[None]:
+    """Make a small real module importable as ``scitex_notification``.
 
-    def fake_import(name, *a, **kw):
-        if name == blocked_module:
-            raise ImportError(f"forced for test (blocked={blocked_module})")
-        return real_import(name, *a, **kw)
+    Nothing is sent: the module is the only one that the test body can import.
+    """
+    (folder / "scitex_notification.py").write_text(source)
+    kept = {
+        name: sys.modules.pop(name)
+        for name in list(sys.modules)
+        if name.split(".")[0] == "scitex_notification"
+    }
+    sys.path.insert(0, str(folder))
+    try:
+        yield
+    finally:
+        sys.path.remove(str(folder))
+        sys.modules.pop("scitex_notification", None)
+        sys.modules.update(kept)
 
-    return fake_import
+
+_ECHO = """
+def alert(message, **options):
+    return ("sent", message, options)
+
+
+async def alert_async(message, **options):
+    return ("sent later", message, options)
+"""
+
+_BROKEN = """
+def alert(message, **options):
+    raise ImportError("a backend is broken")
+"""
 
 
 # ---------------------------------------------------------------------------
@@ -187,44 +211,80 @@ class TestDeprecatedDecorator:
 
 
 class TestNotify:
-    def test_returns_none_when_scitex_notify_missing(self):
+    def test_returns_none_when_scitex_notification_missing(self):
         # Arrange
-        fake = _make_import_blocker("scitex.notify")
+        message = "hello"
 
         # Act
-        with _swap_builtins_import(fake):
+        with _without_notification():
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                result = notify("hello")
+                result = notify(message)
 
         # Assert
         assert result is None
 
-    def test_emits_deprecation_warning_when_scitex_notify_missing(self):
+    def test_emits_deprecation_warning_when_scitex_notification_missing(self):
         # Arrange
-        fake = _make_import_blocker("scitex.notify")
+        message = "hello"
 
         # Act
-        with _swap_builtins_import(fake):
+        with _without_notification():
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter("always")
-                notify("hello")
+                notify(message)
 
         # Assert
         assert DeprecationWarning in {w.category for w in caught}
 
-    def test_emits_runtime_warning_when_scitex_notify_missing(self):
+    def test_emits_runtime_warning_when_scitex_notification_missing(self):
         # Arrange
-        fake = _make_import_blocker("scitex.notify")
+        message = "hello"
 
         # Act
-        with _swap_builtins_import(fake):
+        with _without_notification():
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter("always")
-                notify("hello")
+                notify(message)
 
         # Assert
         assert RuntimeWarning in {w.category for w in caught}
+
+    def test_forwards_to_the_notification_package(self, tmp_path):
+        # Arrange
+        expected = ("sent", "hello", {"level": "warning"})
+
+        # Act
+        with _installed_notification(tmp_path, _ECHO):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                result = notify("hello", level="warning")
+
+        # Assert
+        assert result == expected
+
+    def test_import_error_while_sending_reaches_the_caller(self, tmp_path):
+        # Arrange
+        with _installed_notification(tmp_path, _BROKEN):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                # Act
+                # Assert
+                with pytest.raises(ImportError, match="a backend is broken"):
+                    notify("hello")
+
+    def test_notification_import_error_reaches_the_caller(self, tmp_path):
+        # Arrange
+        source = "import scitex_compat_unavailable_test_backend"
+        with _installed_notification(tmp_path, source):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", DeprecationWarning)
+                # Act
+                # Assert
+                with pytest.raises(
+                    ModuleNotFoundError, match="scitex_compat_unavailable_test_backend"
+                ):
+                    notify("hello")
 
 
 # ---------------------------------------------------------------------------
@@ -233,44 +293,57 @@ class TestNotify:
 
 
 class TestNotifyAsync:
-    def test_async_returns_none_when_scitex_notify_missing(self):
+    def test_async_returns_none_when_scitex_notification_missing(self):
         # Arrange
-        fake = _make_import_blocker("scitex.notify")
+        message = "hello"
 
         # Act
-        with _swap_builtins_import(fake):
+        with _without_notification():
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                result = asyncio.run(notify_async(message))
+
+        # Assert
+        assert result is None
+
+    def test_async_emits_deprecation_warning_when_scitex_notification_missing(self):
+        # Arrange
+        message = "hello"
+
+        # Act
+        with _without_notification():
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                asyncio.run(notify_async(message))
+
+        # Assert
+        assert DeprecationWarning in {w.category for w in caught}
+
+    def test_async_emits_runtime_warning_when_scitex_notification_missing(self):
+        # Arrange
+        message = "hello"
+
+        # Act
+        with _without_notification():
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                asyncio.run(notify_async(message))
+
+        # Assert
+        assert RuntimeWarning in {w.category for w in caught}
+
+    def test_async_forwards_to_the_notification_package(self, tmp_path):
+        # Arrange
+        expected = ("sent later", "hello", {})
+
+        # Act
+        with _installed_notification(tmp_path, _ECHO):
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 result = asyncio.run(notify_async("hello"))
 
         # Assert
-        assert result is None
-
-    def test_async_emits_deprecation_warning_when_scitex_notify_missing(self):
-        # Arrange
-        fake = _make_import_blocker("scitex.notify")
-
-        # Act
-        with _swap_builtins_import(fake):
-            with warnings.catch_warnings(record=True) as caught:
-                warnings.simplefilter("always")
-                asyncio.run(notify_async("hello"))
-
-        # Assert
-        assert DeprecationWarning in {w.category for w in caught}
-
-    def test_async_emits_runtime_warning_when_scitex_notify_missing(self):
-        # Arrange
-        fake = _make_import_blocker("scitex.notify")
-
-        # Act
-        with _swap_builtins_import(fake):
-            with warnings.catch_warnings(record=True) as caught:
-                warnings.simplefilter("always")
-                asyncio.run(notify_async("hello"))
-
-        # Assert
-        assert RuntimeWarning in {w.category for w in caught}
+        assert result == expected
 
 
 # ---------------------------------------------------------------------------
@@ -308,6 +381,36 @@ class TestVersion:
 
         # Assert
         assert contains_version is True
+
+
+def test_deprecated_does_not_run_the_old_function_when_the_new_one_fails(tmp_path):
+    """An AttributeError from inside the replacement used to start the old one too."""
+    # Arrange
+    import contextlib
+    import sys
+    import warnings
+
+    from scitex_compat import deprecated
+
+    (tmp_path / "replacement_that_fails.py").write_text(
+        "def new():\n    return None.missing\n"
+    )
+    ran = []
+
+    @deprecated("moved", forward_to="replacement_that_fails.new")
+    def old():
+        ran.append("old")
+
+    sys.path.insert(0, str(tmp_path))
+    # Act
+    try:
+        with warnings.catch_warnings(), contextlib.suppress(AttributeError):
+            warnings.simplefilter("ignore", DeprecationWarning)
+            old()
+    finally:
+        sys.path.remove(str(tmp_path))
+    # Assert
+    assert ran == []
 
 
 if __name__ == "__main__":
