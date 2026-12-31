@@ -1,22 +1,21 @@
 """Sphinx configuration for scitex-compat documentation."""
 
-import os
+import re
 import sys
+from pathlib import Path
 
-sys.path.insert(0, os.path.abspath("../../src"))
+root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root / "src"))
 
 # -- Project information -----------------------------------------------------
 
 project = "SciTeX Compat"
-copyright = "2026, Yusuke Watanabe"
-author = "Yusuke Watanabe"
+copyright = "2026, SciTeX"
+author = "SciTeX"
 
-try:
-    from importlib.metadata import version as _get_version
-
-    release = _get_version("scitex-compat")
-except Exception:
-    release = "0.0.0"
+release = re.search(
+    r'^version = "([^"]+)"$', (root / "pyproject.toml").read_text(), re.MULTILINE
+)[1]
 
 # -- General configuration ---------------------------------------------------
 
@@ -85,7 +84,7 @@ html_short_title = project
 
 html_context = {
     "display_github": True,
-    "github_user": "ywatanabe1989",
+    "github_user": "scitex-ai",
     "github_repo": "scitex-compat",
     "github_version": "develop",
     "conf_py_path": "/docs/sphinx/",

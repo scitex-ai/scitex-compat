@@ -4,14 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex-compat"
-version = "0.1.9"
+version = "0.1.10"
 description = "Backward compatibility shims and deprecation wrappers"
 readme = "README.md"
 license = "AGPL-3.0-only"
 requires-python = ">=3.10"
-authors = [
-    { name = "Yusuke Watanabe", email = "ywatanabe@scitex.ai" },
-]
+authors = [{ name = "SciTeX" }]
 dependencies = [
     "scitex-dev>=0.17.8",
 ]
@@ -52,9 +50,9 @@ scitex-compat = "scitex_compat"
 scitex-compat = "scitex_compat"
 
 [project.urls]
-Homepage = "https://github.com/ywatanabe1989/scitex-compat"
-Repository = "https://github.com/ywatanabe1989/scitex-compat.git"
-Issues = "https://github.com/ywatanabe1989/scitex-compat/issues"
+Homepage = "https://github.com/scitex-ai/scitex-compat"
+Repository = "https://github.com/scitex-ai/scitex-compat.git"
+Issues = "https://github.com/scitex-ai/scitex-compat/issues"
 Documentation = "https://scitex-compat.readthedocs.io"
 
 [tool.hatch.build.targets.wheel]

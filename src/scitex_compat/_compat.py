@@ -161,8 +161,7 @@ def deprecated(reason: str | None = None, forward_to: str | None = None):
 def _load_notification(old_name, new_name):
     """Warn about the old name; return scitex_notification, or None if not installed.
 
-    Only the import is guarded: an ImportError raised while a notification is
-    sent is a fault the caller has to see, not a missing package.
+    A broken installation or a failed send propagates its original exception.
     """
     warnings.warn(
         f"scitex_compat.{old_name} is deprecated. "
@@ -172,7 +171,9 @@ def _load_notification(old_name, new_name):
     )
     try:
         import scitex_notification
-    except ImportError:
+    except ModuleNotFoundError as error:
+        if error.name != "scitex_notification":
+            raise
         warnings.warn(
             "scitex-notification is not installed. Notification not sent. "
             "Install it with: pip install scitex-notification",
